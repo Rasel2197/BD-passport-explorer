@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "PassportRecord": {
+      "title": "PassportRecord",
+      "description": "Extracted Bangladeshi passport 9-point record scoped to an authenticated owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the record owner."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Email address of the authenticated owner."
+        },
+        "passportNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Normalized UPPERCASE passport number."
+        },
+        "givenName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Exact Given Name in UPPERCASE, or empty string if blank."
+        },
+        "surname": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Exact Surname in UPPERCASE."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Date of birth in DD/MM/YYYY format."
+        },
+        "expiryDate": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Passport expiry date in DD/MM/YYYY format."
+        },
+        "personalNumber": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Personal No. digits from passport."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Normalized phone number starting with 1, or empty string."
+        },
+        "yopmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Derived Yopmail address."
+        },
+        "mailAndPassword": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Two-line Yopmail and password credentials."
+        },
+        "processedAtText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Formatted DD/MM/YYYY HH:mm timestamp from first processing."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the passport record was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the passport record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerEmail",
+        "passportNumber",
+        "givenName",
+        "surname",
+        "dateOfBirth",
+        "expiryDate",
+        "personalNumber",
+        "phoneNumber",
+        "yopmail",
+        "mailAndPassword",
+        "processedAtText",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/passport_records/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/PassportRecord"
+      },
+      "description": "Persistent owner-scoped collection of extracted Bangladeshi passport records."
+    }
+  }
+}

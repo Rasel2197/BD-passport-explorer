@@ -1,0 +1,117 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.ownerId == request.auth.uid;
+    }
+
+    function isValidPassportRecord(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'ownerEmail',
+          'passportNumber',
+          'givenName',
+          'surname',
+          'dateOfBirth',
+          'expiryDate',
+          'personalNumber',
+          'phoneNumber',
+          'yopmail',
+          'mailAndPassword',
+          'processedAtText',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'ownerEmail',
+          'passportNumber',
+          'givenName',
+          'surname',
+          'dateOfBirth',
+          'expiryDate',
+          'personalNumber',
+          'phoneNumber',
+          'yopmail',
+          'mailAndPassword',
+          'processedAtText',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ownerEmail is string && data.ownerEmail.size() <= 160
+        && data.passportNumber is string && data.passportNumber.size() >= 1 && data.passportNumber.size() <= 32
+        && data.givenName is string && data.givenName.size() <= 120
+        && data.surname is string && data.surname.size() <= 120
+        && data.dateOfBirth is string && data.dateOfBirth.size() <= 32
+        && data.expiryDate is string && data.expiryDate.size() <= 32
+        && data.personalNumber is string && data.personalNumber.size() <= 64
+        && data.phoneNumber is string && data.phoneNumber.size() <= 32
+        && data.yopmail is string && data.yopmail.size() <= 160
+        && data.mailAndPassword is string && data.mailAndPassword.size() <= 200
+        && data.processedAtText is string && data.processedAtText.size() >= 1 && data.processedAtText.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /passport_records/{recordId} {
+      allow get: if isValidId(recordId) && (
+        (resource == null && isSignedIn() && recordId.size() > request.auth.uid.size() && recordId[0:request.auth.uid.size() + 1] == request.auth.uid + '_')
+        || isOwner(existing())
+      );
+      allow list: if isOwner(existing());
+
+      allow create: if isSignedIn()
+        && isValidId(recordId)
+        && isValidPassportRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(recordId)
+        && isOwner(existing())
+        && isValidPassportRecord(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().processedAtText == existing().processedAtText
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ownerEmail',
+          'passportNumber',
+          'givenName',
+          'surname',
+          'dateOfBirth',
+          'expiryDate',
+          'personalNumber',
+          'phoneNumber',
+          'yopmail',
+          'mailAndPassword',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(recordId) && isOwner(existing());
+    }
+  }
+}

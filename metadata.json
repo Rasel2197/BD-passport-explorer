@@ -1,0 +1,6 @@
+{
+  "name": "BD Passport Extractor",
+  "description": "Fast single-page tool for extracting, formatting, and managing Bangladeshi passport details using Gemini Vision.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
