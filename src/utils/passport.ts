@@ -245,7 +245,7 @@ export async function prepareImageForUpload(
     image.src = originalDataUrl;
   });
 
-  const maxDimension = 2200;
+  const maxDimension = 1800;
   const supportedMime =
     file.type === 'image/png' || file.type === 'image/jpeg' || file.type === 'image/webp'
       ? file.type
@@ -254,7 +254,7 @@ export async function prepareImageForUpload(
   if (
     img.width <= maxDimension &&
     img.height <= maxDimension &&
-    file.size <= 4 * 1024 * 1024 &&
+    file.size <= 2 * 1024 * 1024 &&
     (file.type === 'image/png' || file.type === 'image/jpeg' || file.type === 'image/webp')
   ) {
     return {
@@ -288,8 +288,8 @@ export async function prepareImageForUpload(
 
   ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
   const outputMime =
-    supportedMime === 'image/png' && file.size <= 3 * 1024 * 1024 ? 'image/png' : 'image/jpeg';
-  const compressedDataUrl = canvas.toDataURL(outputMime, 0.92);
+    supportedMime === 'image/png' && file.size <= 1.5 * 1024 * 1024 ? 'image/png' : 'image/jpeg';
+  const compressedDataUrl = canvas.toDataURL(outputMime, 0.9);
   const estimatedBytes = Math.round((compressedDataUrl.length * 3) / 4);
 
   return {

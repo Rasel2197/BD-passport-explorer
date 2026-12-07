@@ -307,14 +307,27 @@ export default function App() {
         }),
       });
 
-      const payload = (await response.json()) as Partial<ExtractionResponse> & {
-        error?: string;
-      };
+      const rawText = await response.text();
+      let payload: (Partial<ExtractionResponse> & { error?: string }) | null = null;
+      try {
+        payload = JSON.parse(rawText) as Partial<ExtractionResponse> & {
+          error?: string;
+        };
+      } catch {
+        payload = null;
+      }
 
       if (!response.ok) {
         throw new Error(
-          payload?.error || `Extraction failed (HTTP ${response.status}).`,
+          payload?.error ||
+            (rawText && rawText.length < 180
+              ? `${rawText} (HTTP ${response.status})`
+              : `Extraction failed (HTTP ${response.status}).`),
         );
+      }
+
+      if (!payload) {
+        throw new Error('Server returned an unexpected non-JSON response.');
       }
 
       const extracted = recomputeDerivedFields({
