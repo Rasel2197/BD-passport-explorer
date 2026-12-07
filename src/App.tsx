@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { FileCheck2, LogIn, LogOut } from 'lucide-react';
+import { AlertCircle, FileCheck2, Loader2, LogIn, LogOut, X } from 'lucide-react';
 import { HistoryPanel } from './components/HistoryPanel';
 import { NinePointOutput, type ActiveTimestamps } from './components/NinePointOutput';
 import { UploadPanel } from './components/UploadPanel';
@@ -505,9 +505,25 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Google sign-in failed. Please try again.';
-      setCloudError(msg);
+      const firebaseErr = err as { code?: string; message?: string };
+      const code = firebaseErr?.code || '';
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+      if (code === 'auth/unauthorized-domain') {
+        setCloudError(
+          `Domain "${host}" is not authorized in Firebase Auth yet. Go to Firebase Console (project: brave-core-98spf) → Authentication → Settings → Authorized domains, and add "${host}".`,
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setCloudError(
+          'Browser blocked the Google sign-in popup. Please allow pop-ups for this site in your browser address bar and try again.',
+        );
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setCloudError('Google sign-in popup was closed before completing login. Please try again.');
+      } else {
+        setCloudError(
+          firebaseErr?.message || 'Google sign-in failed. Please try again.',
+        );
+      }
     } finally {
       setIsAuthBusy(false);
     }
@@ -569,8 +585,17 @@ export default function App() {
                 disabled={isAuthBusy || !authReady}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-3.5 text-xs font-semibold text-slate-100 transition-colors hover:border-emerald-500/60 hover:bg-slate-700 disabled:opacity-50 whitespace-nowrap"
               >
-                <LogIn className="h-3.5 w-3.5 text-emerald-400" />
-                Sign in with Google
+                {isAuthBusy ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-3.5 w-3.5 text-emerald-400" />
+                    Sign in with Google
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -579,6 +604,25 @@ export default function App() {
 
       {/* Main Workspace */}
       <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-6">
+        {cloudError && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-xl border border-red-500/50 bg-red-950/45 px-4 py-3 text-xs text-red-200"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              <span className="leading-relaxed">{cloudError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCloudError(null)}
+              aria-label="Dismiss error"
+              className="shrink-0 rounded p-1 text-red-300 hover:bg-red-900/50 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <UploadPanel
